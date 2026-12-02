@@ -10,7 +10,8 @@ A mobile-first **comic book valuation & grading** prototype.
 
 | I want to... | Read |
 |---|---|
-| Show the app to someone with no setup | [Quick demo](#quick-demo-no-backend-needed) below |
+| Show the app to a client | [docs/client-demo.md](docs/client-demo.md): hosted demo link and a five-minute script |
+| Run the demo locally with no setup | [Quick demo](#quick-demo-no-backend-needed) below |
 | Put it online and use it on my phone | [docs/hosting-and-phone.md](docs/hosting-and-phone.md) |
 | See every go-live step and where things stand | [docs/go-live.md](docs/go-live.md) |
 | Run the vision benchmark for the scan flow | [docs/vision-test-2026-11.md](docs/vision-test-2026-11.md) |
@@ -54,7 +55,7 @@ comicgrade-ai/
 │   ├── Dockerfile             # Backend image for hosting
 │   └── tests/                 # pytest suite (in-memory Supabase fake, mocked Claude SDK)
 ├── docs/                      # Hosting, go-live, vision test, market research
-├── render.yaml                # Render blueprint: backend + web app
+├── render.yaml                # Render blueprint: backend, web app, client demo
 ├── .github/workflows/ci.yml   # Tests and type-check on every push
 └── supabase/migrations/       # SQL schema + storage bucket policies
     ├── 001_initial_schema.sql

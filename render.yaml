@@ -34,7 +34,8 @@ services:
   - type: web
     name: comicgrade-app
     runtime: static
-    buildCommand: cd frontend && npm ci --no-audit --no-fund && npx expo export --platform web
+    # --clear: settings are baked in at build time, so never reuse a cached build.
+    buildCommand: cd frontend && npm ci --no-audit --no-fund && npx expo export --platform web --clear
     staticPublishPath: ./frontend/dist
     buildFilter:
       paths:
@@ -54,5 +55,25 @@ services:
         sync: false
       - key: EXPO_PUBLIC_DEMO_MODE
         value: "0"
+      - key: NODE_VERSION
+        value: "22"
+
+  # Client demo: the same app on built-in sample books. No sign-in, no backend,
+  # no keys, nothing that sleeps. Safe to share with prospects.
+  - type: web
+    name: comicgrade-demo
+    runtime: static
+    buildCommand: cd frontend && npm ci --no-audit --no-fund && npx expo export --platform web --clear
+    staticPublishPath: ./frontend/dist
+    buildFilter:
+      paths:
+        - frontend/**
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: EXPO_PUBLIC_DEMO_MODE
+        value: "1"
       - key: NODE_VERSION
         value: "22"

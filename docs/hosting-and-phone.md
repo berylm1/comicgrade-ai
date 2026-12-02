@@ -5,7 +5,9 @@ This guide gets the app running on your phone with no command line. When you're 
 - **The backend** (`comicgrade-api`): the server that grades scans and stores your collection.
 - **The app** (`comicgrade-app`): a web page you open in your phone's browser and can add to your home screen.
 
-Both are hosted on [Render](https://render.com), which deploys straight from the GitHub repository. Time needed: about 20 minutes, most of it waiting for builds.
+A third service, **comicgrade-demo**, hosts the sample-data demo for clients ([client-demo.md](client-demo.md)); it needs no settings.
+
+All are hosted on [Render](https://render.com), which deploys straight from the GitHub repository. Time needed: about 20 minutes, most of it waiting for builds.
 
 > **Why a web page and not Expo Go?** The app is built on Expo SDK 52, and the Expo Go app in the App Store only opens projects on recent SDKs (58 at the time of writing). Opened in the phone's browser, the same app works today, camera included, because Render serves it over HTTPS. Moving to a newer SDK, or building a real App Store app, is a separate step for later.
 
