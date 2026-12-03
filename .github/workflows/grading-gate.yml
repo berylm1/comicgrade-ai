@@ -38,6 +38,8 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       VISION_PROVIDER: claude
     steps:
+      # Checkout first: every step runs in backend/, which only exists after it.
+      - uses: actions/checkout@v4
       - name: Check secrets
         id: secrets
         run: |
@@ -47,8 +49,6 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
-        if: steps.secrets.outputs.ready == 'true'
       - uses: actions/setup-python@v5
         if: steps.secrets.outputs.ready == 'true'
         with:
