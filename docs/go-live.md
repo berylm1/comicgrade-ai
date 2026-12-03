@@ -7,7 +7,7 @@ Status (Nov 22, 2026): step 1 is done: migrations 001 to 006 run (nightly snapsh
 ## 1. Supabase project (about 15 minutes)
 
 1. Create a free project at supabase.com. From **Project Settings → API**, copy the **Project URL**, **anon key** and **service_role key**.
-2. In the **SQL editor**, run the migrations in order: `supabase/migrations/001` through `006`.
+2. In the **SQL editor**, run the migrations in order: `supabase/migrations/001` through `007`.
 3. **Sign-in.** The app signs in with **email + password**, which works with Supabase's default email settings. Two things to know about those defaults:
    - Supabase's built-in email sender only delivers to members of your Supabase team, a few emails an hour, and its templates can't be edited. That's fine for your own testing. For testers or prospects, set up your own email provider under **Authentication → Emails → SMTP Settings** (Resend, Postmark and others have free tiers).
    - New accounts must confirm their email. The confirmation link opens your **Site URL** (Authentication → URL Configuration), which defaults to `http://localhost:3000`, so the page may not load. The account is confirmed anyway; go back to the app and sign in.

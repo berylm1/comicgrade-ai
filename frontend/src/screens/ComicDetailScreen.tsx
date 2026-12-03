@@ -5,7 +5,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { api } from '../lib/api';
 import { isSamplePrice } from '../lib/scan';
-import type { Comic, GradeReport, PricePoint } from '../types';
+import type { Comic, GradeOutcome, GradeReport, PricePoint } from '../types';
+import GradeOutcomeCard from '../components/GradeOutcomeCard';
 import { Button, colors, Delta, isRaw, Pill, SectionTitle, Toast, usd, useAppWidth } from '../components/ui';
 import { AreaChart, CoverArt, DefectBar, GradeDial } from '../components/visuals';
 
@@ -35,6 +36,7 @@ export default function ComicDetailScreen({ route }: Props) {
   const [comic, setComic] = useState<Comic | null>(null);
   const [prices, setPrices] = useState<PricePoint[]>([]);
   const [report, setReport] = useState<GradeReport | null>(null);
+  const [outcome, setOutcome] = useState<GradeOutcome | null>(null);
   const [priceInput, setPriceInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -43,14 +45,17 @@ export default function ComicDetailScreen({ route }: Props) {
 
   const load = useCallback(async () => {
     try {
-      const [c, p, r] = await Promise.all([
+      const [c, p, r, o] = await Promise.all([
         api.getComic(comicId),
         api.listPrices(comicId),
         api.getGradeReport(comicId),
+        // Older backends without the grading loop: just show no outcome.
+        api.getGradeOutcome(comicId).catch(() => null),
       ]);
       setComic(c);
       setPrices(p);
       setReport(r);
+      setOutcome(o);
     } catch (err: any) {
       setToast(err?.message ?? 'Failed to load comic');
     } finally {
@@ -186,8 +191,25 @@ export default function ComicDetailScreen({ route }: Props) {
                   </Text>
                 </View>
               )}
+              <Text className="text-neutral-500 text-[10px] mt-2">
+                An estimate on the 10-point grading scale. ComicGrade AI is not affiliated with CGC, CBCS or PGX.
+              </Text>
             </>
           )}
+        </View>
+
+        {/* Professional grade: record it, or compare it with the AI estimate */}
+        <View className="mt-4">
+          <GradeOutcomeCard
+            comicId={comicId}
+            outcome={outcome}
+            canRecord={raw}
+            onSaved={(o) => {
+              setOutcome(o);
+              setToast(`Recorded ${o.grader.toUpperCase()} ${o.grade.toFixed(1)}`);
+              load();
+            }}
+          />
         </View>
 
         {/* Value */}

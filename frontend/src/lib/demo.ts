@@ -5,6 +5,8 @@
  */
 import type {
   Comic,
+  GradeOutcome,
+  GradeOutcomeInput,
   GradeReport,
   GradeScanResult,
   PriceEstimate,
@@ -115,6 +117,8 @@ SEEDS.forEach((seed, i) => {
 });
 
 let scanCursor = 0;
+let trainingOptIn = false;
+const outcomes: Record<string, GradeOutcome> = {};
 let nextId = SEEDS.length + 1;
 
 function inLens(comic: Comic, lens: ValueLens): boolean {
@@ -256,6 +260,42 @@ export const demoApi = {
   },
 
   listRunGaps: (): Promise<RunGap[]> => wait(RUNS),
+
+  getTrainingOptIn: (): Promise<boolean> => wait(trainingOptIn),
+
+  setTrainingOptIn: (on: boolean): Promise<boolean> => {
+    trainingOptIn = on;
+    return wait(on);
+  },
+
+  /** Demo: compares with the book's sample report, and turns the book into a slabbed one. */
+  recordGradeOutcome: (id: string, outcome: GradeOutcomeInput): Promise<GradeOutcome> => {
+    const comic = find(id);
+    const ai = buildReport(comic);
+    const diff = Math.round((ai.grade - outcome.grade) * 10) / 10;
+    const saved: GradeOutcome = {
+      comic_id: id,
+      ...outcome,
+      comparison: {
+        ai_grade: ai.grade,
+        ai_grade_low: ai.grade_low,
+        ai_grade_high: ai.grade_high,
+        model: 'demo',
+        difference: diff,
+        within_half: Math.abs(diff) <= 0.5,
+        in_range: outcome.grade >= ai.grade_low && outcome.grade <= ai.grade_high,
+      },
+    };
+    outcomes[id] = saved;
+    Object.assign(comic, {
+      grade_type: outcome.grader,
+      slab_cert_number: outcome.cert_number ?? null,
+      estimated_grade: outcome.grade,
+    });
+    return wait(saved);
+  },
+
+  getGradeOutcome: (id: string): Promise<GradeOutcome | null> => wait(outcomes[id] ?? null),
 
   /** What the next scan will "see". Demo stand-in for the camera + vision pipeline. */
   peekScan: (): ScanMatch => {

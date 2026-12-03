@@ -28,5 +28,6 @@ export function toScanMatch(
     },
     report: result.report,
     match_confidence: chosen === result.identification ? result.match_confidence : 1,
+    scan_id: result.scan_id ?? null,
   };
 }

@@ -14,6 +14,7 @@ A mobile-first **comic book valuation & grading** prototype.
 | Run the demo locally with no setup | [Quick demo](#quick-demo-no-backend-needed) below |
 | Put it online and use it on my phone | [docs/hosting-and-phone.md](docs/hosting-and-phone.md) |
 | See every go-live step and where things stand | [docs/go-live.md](docs/go-live.md) |
+| Understand how grading improves toward CGC-level accuracy | [docs/grading-loop.md](docs/grading-loop.md) |
 | Run the vision benchmark for the scan flow | [docs/vision-test-2026-11.md](docs/vision-test-2026-11.md) |
 | Develop locally | Sections 1 to 5 below |
 
@@ -63,7 +64,8 @@ comicgrade-ai/
     ├── 003_grade_type.sql
     ├── 004_grading_portfolio_runs.sql
     ├── 005_comic_format.sql
-    └── 006_nightly_snapshots.sql
+    ├── 006_nightly_snapshots.sql
+    └── 007_grading_loop.sql
 ```
 
 ## Quick demo (no backend needed)
@@ -106,6 +108,7 @@ Every push runs the backend tests and the frontend type-check on GitHub (`.githu
    4. `supabase/migrations/004_grading_portfolio_runs.sql` (grade reports, value snapshots, series catalog)
    5. `supabase/migrations/005_comic_format.sql` (annuals and collected editions are separate from single issues)
    6. `supabase/migrations/006_nightly_snapshots.sql` (records every collection's value each night inside Supabase, using pg_cron)
+   7. `supabase/migrations/007_grading_loop.sql` (scan records, professional grade results, private photo bucket, nightly accuracy job)
 
    (Or use the Supabase CLI: `supabase link --project-ref <ref> && supabase db push`.)
 3. Create an account in the app (email + password), confirm the email, and copy its user id from **Authentication → Users**. Supabase's built-in email sender only mails members of your Supabase team; see [docs/go-live.md](docs/go-live.md) for custom email.
@@ -135,6 +138,7 @@ uvicorn app.main:app --reload --port 8000
 **Collection.**
 - `POST /comics`: create a comic. Send an `id` to update that book instead of adding a second one, and an optional `report` (from `/vision/grade`) to store its grade report.
 - `GET /pricing/estimate?title=&issue_number=&grade=`: value for a book not saved yet (used when the user corrects a scan).
+- `POST /comics/{id}/grade_outcome`, `GET /comics/{id}/grade_outcome`: record a book's professional grade (CGC, CBCS or PGX) and compare it with the AI estimate. `GET /accuracy`: latest nightly accuracy per model. `GET`/`PUT /me/settings`: the "Help improve grading" photo consent. See [docs/grading-loop.md](docs/grading-loop.md).
 - `GET /comics/grade_reports?grade_type=raw`: every book's grade report in one request (used by Insights).
 - `GET /comics/{id}/grade_report`: the stored scan report, or one estimated from the stored grade. Slab economics are always computed from the book's current value.
 - `POST /comics/{id}/cover`: upload the cover photo to Storage and attach it.

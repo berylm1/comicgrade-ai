@@ -280,6 +280,11 @@ export default function LiveScanner({ navigation }: Props) {
             </View>
           ))}
         </View>
+        {result.photos_kept ? (
+          <Text className="text-pop-cyan mt-3 text-xs">
+            Photos kept to help improve grading (you can turn this off in Settings).
+          </Text>
+        ) : null}
         <Text className="text-neutral-500 mt-3 text-xs">
           Based on {report.photos_used ?? 1} photo{(report.photos_used ?? 1) === 1 ? '' : 's'}. Photos show the
           outside only: interior pages and restoration are not graded.

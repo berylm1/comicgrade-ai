@@ -15,6 +15,7 @@ import CollectionScreen from './src/screens/CollectionScreen';
 import ScanScreen from './src/screens/ScanScreen';
 import InsightsScreen from './src/screens/InsightsScreen';
 import ComicDetailScreen from './src/screens/ComicDetailScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 import SignInScreen from './src/screens/SignInScreen';
 import { AUTH_ENABLED, AuthProvider, useAuth } from './src/lib/auth';
 import { CONFIG_PROBLEM } from './src/lib/env';
@@ -23,6 +24,7 @@ import { FRAME_HEIGHT, FRAME_WIDTH, useFramed } from './src/components/ui';
 type RootStackParamList = {
   Tabs: undefined;
   ComicDetail: { comicId: string };
+  Settings: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -142,6 +144,11 @@ function AppShell() {
               name="ComicDetail"
               component={ComicDetailScreen}
               options={{ title: 'Comic', headerTitle: '', headerBackTitle: 'Back' }}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={SettingsScreen}
+              options={{ title: 'Settings', headerTitle: '', headerBackTitle: 'Back' }}
             />
           </Stack.Navigator>
         </NavigationContainer>

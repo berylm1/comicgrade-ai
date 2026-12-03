@@ -174,7 +174,7 @@ def create_comic(
             raise HTTPException(status_code=404, detail="Comic not found")
 
     # Only the fields the client sent, so an update never blanks other columns.
-    row = body.model_dump(exclude_unset=True, exclude={"report"})
+    row = body.model_dump(exclude_unset=True, exclude={"report", "scan_id"})
     row["id"] = body.id or str(uuid.uuid4())
     row["user_id"] = user_id
     if previous is None:
@@ -196,6 +196,10 @@ def create_comic(
 
     if body.report:
         _store_report(sb, saved["id"], body.report)
+    if body.scan_id:
+        from .grading_loop import link_scan
+
+        link_scan(sb, body.scan_id, saved["id"], user_id)
 
     return to_out(saved, change_pcts(sb, [saved["id"]]).get(saved["id"]))
 

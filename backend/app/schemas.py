@@ -96,6 +96,8 @@ class ComicCreate(BaseModel):
     current_market_value: Optional[float] = Field(None, ge=0)
     # Stored as the comic's grade report when present (scan results).
     report: Optional[GradeReportIn] = None
+    # The scan this book came from (POST /vision/grade), linked for accuracy tracking.
+    scan_id: Optional[str] = None
 
 
 class ComicOut(BaseModel):
@@ -191,8 +193,63 @@ class GradeScanResult(BaseModel):
     match_confidence: float = Field(..., ge=0, le=1)
     estimated_value: Optional[float] = None
     value_source: Optional[str] = None
+    # Id of the recorded scan; send it back with POST /comics so the book's
+    # eventual professional grade can be compared with this AI grade.
+    scan_id: Optional[str] = None
+    # True when the photos were kept to improve grading (user opted in).
+    photos_kept: bool = False
 
 
 class PriceEstimate(BaseModel):
     value: float
     source: str
+
+
+# ------------------------------------------------------------ grading loop
+
+Grader = Literal["cgc", "cbcs", "pgx"]
+
+
+class TrainingSettings(BaseModel):
+    training_opt_in: bool
+
+
+class GradeOutcomeIn(BaseModel):
+    """A professional grade the user got back for one of their books."""
+
+    grader: Grader = "cgc"
+    grade: float = Field(..., ge=0.5, le=10)
+    cert_number: Optional[str] = Field(None, max_length=20, pattern=r"^[0-9][0-9-]*$")
+    graded_on: Optional[date] = None
+    grader_notes: Optional[str] = Field(None, max_length=1000)
+
+
+class GradeComparison(BaseModel):
+    ai_grade: float
+    ai_grade_low: float
+    ai_grade_high: float
+    model: str
+    difference: float  # AI minus professional
+    within_half: bool
+    in_range: bool
+
+
+class GradeOutcomeOut(BaseModel):
+    comic_id: str
+    grader: Grader
+    grade: float
+    cert_number: Optional[str] = None
+    graded_on: Optional[date] = None
+    grader_notes: Optional[str] = None
+    comparison: Optional[GradeComparison] = None
+
+
+class AccuracyOut(BaseModel):
+    model: str
+    run_at: datetime
+    n: int
+    mae: Optional[float] = None
+    within_half: Optional[float] = None
+    within_range: Optional[float] = None
+    bias: Optional[float] = None
+    meets_target: bool

@@ -6,6 +6,8 @@ import { demoApi } from './demo';
 import { getSupabase } from './supabase';
 import type {
   Comic,
+  GradeOutcome,
+  GradeOutcomeInput,
   GradeReport,
   GradeScanResult,
   PriceEstimate,
@@ -92,7 +94,10 @@ const liveApi: typeof demoApi = {
    * instead of a second create.
    */
   saveScan: async (match: ScanMatch, frontUri?: string | null): Promise<Comic> => {
-    const comic = await request<Comic>('/comics', json({ ...match.comic, report: match.report }));
+    const comic = await request<Comic>(
+      '/comics',
+      json({ ...match.comic, report: match.report, scan_id: match.scan_id ?? undefined }),
+    );
     if (!frontUri) return comic;
     try {
       const form = new FormData();
@@ -149,6 +154,21 @@ const liveApi: typeof demoApi = {
   },
 
   listRunGaps: () => request<RunGap[]>('/runs/gaps'),
+
+  /** "Help improve grading": whether this user's scan photos may be kept for training. */
+  getTrainingOptIn: async (): Promise<boolean> =>
+    (await request<{ training_opt_in: boolean }>('/me/settings')).training_opt_in,
+
+  /** Turning it off also deletes every photo kept so far. */
+  setTrainingOptIn: async (on: boolean): Promise<boolean> =>
+    (await request<{ training_opt_in: boolean }>('/me/settings', { ...json({ training_opt_in: on }), method: 'PUT' }))
+      .training_opt_in,
+
+  /** Record the professional grade a book came back with. */
+  recordGradeOutcome: (id: string, outcome: GradeOutcomeInput) =>
+    request<GradeOutcome>(`/comics/${id}/grade_outcome`, json(outcome)),
+
+  getGradeOutcome: (id: string) => request<GradeOutcome | null>(`/comics/${id}/grade_outcome`),
 
   peekScan: (): ScanMatch => {
     throw new Error('peekScan is demo-only: live scans use the camera');

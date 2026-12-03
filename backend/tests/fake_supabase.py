@@ -23,6 +23,9 @@ PRIMARY_KEYS: dict[str, tuple[str, ...]] = {
     "portfolio_snapshots": ("user_id", "snapshot_date", "lens"),
     "series": ("id",),
     "series_issues": ("series_id", "issue_number"),
+    "scans": ("id",),
+    "grade_outcomes": ("id",),
+    "accuracy_runs": ("id",),
 }
 
 DEFAULTS: dict[str, dict[str, Any]] = {
@@ -31,6 +34,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
                "year": None, "key_note": None, "series_id": None, "format": "single_issue"},
     "price_history": {"source": "manual"},
     "grade_reports": {"defects": [], "exterior_only": True, "source": "estimate", "photos_used": 1},
+    "profiles": {"training_opt_in": False, "training_opt_in_at": None},
+    "scans": {"source": "app", "defects": [], "photos": {}, "training_consent": False, "comic_id": None},
 }
 
 
@@ -80,6 +85,14 @@ class Query:
     # ---- filters / modifiers
     def eq(self, col, value):
         self.filters.append(lambda r: str(r.get(col)) == str(value))
+        return self
+
+    def neq(self, col, value):
+        self.filters.append(lambda r: r.get(col) != value)
+        return self
+
+    def limit(self, n):
+        self.window = (0, n - 1)
         return self
 
     def in_(self, col, values):
@@ -174,6 +187,14 @@ class _Bucket:
         self.store[(self.name, path)] = payload
         return SimpleNamespace(path=path)
 
+    def download(self, path):
+        return self.store[(self.name, path)]
+
+    def remove(self, paths):
+        for path in paths:
+            self.store.pop((self.name, path), None)
+        return [{"name": p} for p in paths]
+
     def get_public_url(self, path):
         return f"https://storage.test/{self.name}/{path}"
 
@@ -210,7 +231,7 @@ class FakeSupabase:
             row.setdefault("id", next(self._ids))
         elif "id" in PRIMARY_KEYS.get(table, ()):
             row.setdefault("id", str(uuid.uuid4()))
-        if table in ("comics", "grade_reports", "series"):
+        if table in ("comics", "grade_reports", "series", "scans", "grade_outcomes", "accuracy_runs"):
             row.setdefault("created_at", datetime.now(timezone.utc).isoformat())
         return row
 

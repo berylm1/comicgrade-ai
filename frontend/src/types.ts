@@ -102,6 +102,7 @@ export interface ScanMatch {
   comic: Omit<Comic, 'id'>;
   report: Omit<GradeReport, 'comic_id'>;
   match_confidence: number;
+  scan_id?: string | null;
 }
 
 /** The photos taken during a live scan (local file or blob URIs). */
@@ -132,6 +133,10 @@ export interface GradeScanResult {
   match_confidence: number;
   estimated_value?: number | null;
   value_source?: string | null;
+  /** Recorded scan id: sent back when saving, so a later professional grade can be compared. */
+  scan_id?: string | null;
+  /** True when the photos were kept to improve grading (the user opted in). */
+  photos_kept?: boolean;
 }
 
 /** GET /pricing/estimate: a value for a book that is not saved yet. */
@@ -139,4 +144,32 @@ export interface PriceEstimate {
   value: number;
   /** 'mock' means sample pricing: no real raw-comps source is connected yet. */
   source: string;
+}
+
+export type Grader = 'cgc' | 'cbcs' | 'pgx';
+
+/** A professional grade the owner recorded, compared with the AI's estimate. */
+export interface GradeOutcome {
+  comic_id: string;
+  grader: Grader;
+  grade: number;
+  cert_number?: string | null;
+  graded_on?: string | null;
+  grader_notes?: string | null;
+  comparison?: {
+    ai_grade: number;
+    ai_grade_low: number;
+    ai_grade_high: number;
+    model: string;
+    /** AI minus professional. */
+    difference: number;
+    within_half: boolean;
+    in_range: boolean;
+  } | null;
+}
+
+export interface GradeOutcomeInput {
+  grader: Grader;
+  grade: number;
+  cert_number?: string | null;
 }

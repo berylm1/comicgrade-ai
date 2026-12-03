@@ -23,6 +23,8 @@ from ..config import settings
 from ..grading import estimate_report, slab_economics
 from ..pricing import MockProvider
 from ..schemas import GradeScanResult, ScanIdentification, VisionResult
+from ..supabase_client import get_supabase
+from .grading_loop import record_scan
 
 router = APIRouter(prefix="/vision", tags=["vision"])
 
@@ -197,7 +199,8 @@ async def grade_scan(
     front: UploadFile = File(..., description="Front cover photo"),
     back: UploadFile | None = File(None, description="Back cover photo"),
     spine: UploadFile | None = File(None, description="Spine photo"),
-    _user: str = Depends(current_user_id),
+    user_id: str = Depends(current_user_id),
+    sb=Depends(get_supabase),
 ) -> GradeScanResult:
     """Identify and grade a book from up to three photos.
 
@@ -234,4 +237,8 @@ async def grade_scan(
         result.report.slab = slab_economics(result.report.grade, "raw", quote.value)
     except Exception:
         pass  # a value is a bonus; the grade still stands without it
+
+    # The grading loop: keep the AI grade (and photos, with consent) so the
+    # book's eventual professional grade can be compared with it.
+    result.scan_id, result.photos_kept = record_scan(sb, user_id, result.report, photos)
     return result
