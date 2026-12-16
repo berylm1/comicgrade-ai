@@ -1,0 +1,80 @@
+name: Grading accuracy gate
+
+# Re-grades the held-out test books (real professional grades from users who
+# opted in, and licensed data) with the current grading code, and fails when
+# accuracy gets worse than the accepted baseline. See docs/grading-loop.md.
+#
+# Needs repository secrets SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and
+# ANTHROPIC_API_KEY. Without them, or with fewer than 20 labeled test books,
+# it reports a skip instead of failing. Each graded book is one paid API call.
+
+on:
+  schedule:
+    - cron: "23 8 * * *"   # nightly, after the 06:47 UTC accuracy job in Supabase
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - backend/app/claude_grader.py
+      - backend/app/grading.py
+      - backend/app/routers/vision.py
+      - backend/eval/grading_gate.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grading-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      VISION_PROVIDER: claude
+    steps:
+      # Checkout first: every step runs in backend/, which only exists after it.
+      - uses: actions/checkout@v4
+      - name: Check secrets
+        id: secrets
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::notice::Grading gate skipped: add SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and ANTHROPIC_API_KEY as repository secrets."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - if: steps.secrets.outputs.ready == 'true'
+        run: pip install -r requirements.txt
+      - name: Export held-out test books
+        if: steps.secrets.outputs.ready == 'true'
+        run: python -m eval.grading_gate export --out "$RUNNER_TEMP/gradeset"
+      - name: Grade and compare with the baseline
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          set +e
+          python -m eval.grading_gate run --data "$RUNNER_TEMP/gradeset" --max 100
+          code=$?
+          if [ -f eval/results/grading-gate-latest.md ]; then cat eval/results/grading-gate-latest.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ "$code" = "3" ]; then
+            echo "::notice::Grading gate skipped: not enough labeled test books yet."
+            exit 0
+          fi
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.secrets.outputs.ready == 'true'
+        with:
+          name: grading-gate-report
+          path: backend/eval/results/grading-gate-latest.md
+          if-no-files-found: ignore
