@@ -15,6 +15,7 @@ A mobile-first **comic book valuation & grading** prototype.
 | Put it online and use it on my phone | [docs/hosting-and-phone.md](docs/hosting-and-phone.md) |
 | See every go-live step and where things stand | [docs/go-live.md](docs/go-live.md) |
 | Understand how grading improves toward CGC-level accuracy | [docs/grading-loop.md](docs/grading-loop.md) |
+| Compare vision-model options and prior work for CGC-style grading | [docs/vision-model-options.md](docs/vision-model-options.md) |
 | Run the vision benchmark for the scan flow | [docs/vision-test-2026-11.md](docs/vision-test-2026-11.md) |
 | Develop locally | Sections 1 to 5 below |
 
